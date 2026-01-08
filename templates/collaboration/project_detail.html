@@ -1,0 +1,131 @@
+{% extends 'collaboration/base.html' %}
+
+{% block title %} {{ project.title }} - MasterManager {% endblock %}
+
+{% block body %}
+<div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+    <a href="{% url 'collaboration:dashboard' %}" class="btn btn-secondary btn-sm">&larr; Back to Dashboard</a>
+    <div>
+        <form action="{% url 'collaboration:search' %}" method="GET" style="display: inline-block;">
+            <input type="hidden" name="q" value="{{ project.title|default:'' }}">
+            <input type="hidden" name="type" value="tasks">
+            <button type="submit" class="btn btn-sm" style="background-color: #007bff;">Search Project Tasks</button>
+        </form>
+    </div>
+</div>
+
+<div style="background: #fff; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+        <div>
+            <h1 style="margin: 0;">{{ project.title|default:"Project" }}</h1>
+            <p style="color: #666;">{{ project.description }}</p>
+            <p style="font-size: 0.9em;"><strong>Members:</strong>
+                {{ project.owner.username }} 
+                {% if project.owner.is_superuser %}
+                    <span style="background-color: #dc3545; color: white; padding: 2px 6px; border-radius: 10px; font-size: 0.8em;">Admin</span>
+                {% elif project.owner.profile.is_admin %}
+                    <span style="background-color: #dc3545; color: white; padding: 2px 6px; border-radius: 10px; font-size: 0.8em;">Admin</span>
+                {% else %}
+                    (Owner)
+                {% endif %}
+                
+                {% for member in project.members.all %}
+                , {{ member.username }}
+                {% if member.is_superuser %}
+                    <span style="background-color: #dc3545; color: white; padding: 2px 6px; border-radius: 10px; font-size: 0.8em;">Admin</span>
+                {% elif member.profile.is_admin %}
+                    <span style="background-color: #dc3545; color: white; padding: 2px 6px; border-radius: 10px; font-size: 0.8em;">Admin</span>
+                {% endif %}
+                {% endfor %}
+            </p>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <a href="{% url 'collaboration:task_create' project.pk %}" class="btn">Add Task</a>
+            {% if request.user == project.owner or request.user.is_superuser %}
+                <a href="{% url 'collaboration:project_delete' project.pk %}" class="btn" style="background-color: #dc3545;">Delete Project</a>
+            {% elif request.user.profile.is_admin %}
+                <a href="{% url 'collaboration:project_delete' project.pk %}" class="btn" style="background-color: #dc3545;">Delete Project</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 3fr 1fr; gap: 20px;">
+    <!-- Task Board -->
+    <div style="display: flex; gap: 20px; overflow-x: auto;">
+        <!-- TODO Column -->
+        <div style="flex: 1; min-width: 300px; background: #ebecf0; padding: 10px; border-radius: 5px;">
+            <h3 style="text-align: center; border-bottom: 2px solid #dc3545; padding-bottom: 10px;">To Do</h3>
+            {% for task in tasks %}
+            {% if task.status == 'TODO' %}
+            {% include 'collaboration/task_card.html' %}
+            {% endif %}
+            {% endfor %}
+        </div>
+
+        <!-- In Progress Column -->
+        <div style="flex: 1; min-width: 300px; background: #ebecf0; padding: 10px; border-radius: 5px;">
+            <h3 style="text-align: center; border-bottom: 2px solid #ffc107; padding-bottom: 10px;">In Progress</h3>
+            {% for task in tasks %}
+            {% if task.status == 'IN_PROGRESS' %}
+            {% include 'collaboration/task_card.html' %}
+            {% endif %}
+            {% endfor %}
+        </div>
+
+        <!-- Done Column -->
+        <div style="flex: 1; min-width: 300px; background: #ebecf0; padding: 10px; border-radius: 5px;">
+            <h3 style="text-align: center; border-bottom: 2px solid #28a745; padding-bottom: 10px;">Done</h3>
+            {% for task in tasks %}
+            {% if task.status == 'DONE' %}
+            {% include 'collaboration/task_card.html' %}
+            {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    
+    <!-- Project Activity Feed -->
+    <div>
+        <div style="background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3 style="margin: 0; color: #333;">Project Activity</h3>
+                <a href="{% url 'collaboration:activity_feed' %}?project={{ project.id }}" style="color: #007bff; text-decoration: none; font-size: 0.9em;">View All</a>
+            </div>
+            
+            {% if project_activities %}
+                <div class="activity-feed" style="max-height: 500px; overflow-y: auto;">
+                    {% for activity in project_activities %}
+                        <div style="padding: 10px; border-bottom: 1px solid #eee; margin-bottom: 10px;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                                <div style="font-weight: bold; color: #333;">
+                                    {{ activity.user.username }}
+                                </div>
+                                <div style="color: #6c757d; font-size: 0.8em;">{{ activity.timestamp|date:"M d, H:i" }}</div>
+                            </div>
+                            <div style="font-size: 0.9em;">
+                                {{ activity.action_verb }} 
+                                <span style="font-weight: normal;">{{ activity.target_type|lower }}</span>
+                                {% if activity.content_object %}
+                                    <a href="{{ activity.get_absolute_url }}" style="color: #007bff; text-decoration: none;">{{ activity.target_name }}</a>
+                                {% elif activity.extra_data and activity.extra_data.title %}
+                                    <span style="color: #333;">{{ activity.extra_data.title }}</span>
+                                {% endif %}
+                                
+                                {% if activity.action == 'STATUS' and activity.extra_data and activity.extra_data.status %}
+                                    <span>to <span style="font-weight: bold;">{{ activity.extra_data.status }}</span></span>
+                                {% endif %}
+                                
+                                {% if activity.action == 'ASSIGN' and activity.target_user %}
+                                    to {{ activity.target_user.username }}
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="color: #6c757d; font-style: italic; text-align: center; padding: 20px 0;">No recent activity for this project.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

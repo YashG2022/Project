@@ -1,0 +1,264 @@
+{% extends 'collaboration/base.html' %}
+
+{% block title %}Search Results - MasterManager{% endblock %}
+
+{% block body %}
+<div style="max-width: 1200px; margin: 0 auto; padding: 20px;">
+    <h1>Search Results{% if query %} for "{{ query }}"{% endif %}</h1>
+
+    <!-- Advanced Search Form -->
+    <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+        <form action="{% url 'collaboration:search' %}" method="GET">
+            <div style="display: flex; flex-wrap: wrap; gap: 15px; align-items: flex-end;">
+                <!-- Search Query -->
+                <div style="flex: 2 1 300px;">
+                    <label for="q" style="display: block; margin-bottom: 5px; font-weight: bold;">Search Term</label>
+                    <input type="text" id="q" name="q" value="{{ query }}" placeholder="Search projects, tasks, notes..." 
+                           style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                </div>
+                
+                <!-- Search Type -->
+                <div style="flex: 1 1 150px;">
+                    <label for="type" style="display: block; margin-bottom: 5px; font-weight: bold;">Search In</label>
+                    <select id="type" name="type" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        <option value="all" {% if search_type == 'all' %}selected{% endif %}>All</option>
+                        <option value="projects" {% if search_type == 'projects' %}selected{% endif %}>Projects</option>
+                        <option value="tasks" {% if search_type == 'tasks' %}selected{% endif %}>Tasks</option>
+                        <option value="notes" {% if search_type == 'notes' %}selected{% endif %}>Notes</option>
+                    </select>
+                </div>
+                
+                <!-- Task Status Filter -->
+                <div style="flex: 1 1 150px;">
+                    <label for="status" style="display: block; margin-bottom: 5px; font-weight: bold;">Status</label>
+                    <select id="status" name="status" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        <option value="" {% if not status_filter %}selected{% endif %}>Any Status</option>
+                        {% for status_code, status_name in task_status_choices %}
+                            <option value="{{ status_code }}" {% if status_filter == status_code %}selected{% endif %}>{{ status_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Task Priority Filter -->
+                <div style="flex: 1 1 150px;">
+                    <label for="priority" style="display: block; margin-bottom: 5px; font-weight: bold;">Priority</label>
+                    <select id="priority" name="priority" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        <option value="" {% if not priority_filter %}selected{% endif %}>Any Priority</option>
+                        {% for priority_code, priority_name in task_priority_choices %}
+                            <option value="{{ priority_code }}" {% if priority_filter == priority_code %}selected{% endif %}>{{ priority_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Assigned To Filter -->
+                <div style="flex: 1 1 150px;">
+                    <label for="assigned_to" style="display: block; margin-bottom: 5px; font-weight: bold;">Assigned To</label>
+                    <select id="assigned_to" name="assigned_to" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        <option value="" {% if not assigned_filter %}selected{% endif %}>Anyone</option>
+                        <option value="me" {% if assigned_filter == 'me' %}selected{% endif %}>Me</option>
+                        <option value="unassigned" {% if assigned_filter == 'unassigned' %}selected{% endif %}>Unassigned</option>
+                        {% for user in project_users %}
+                            {% if user != request.user %}
+                                <option value="{{ user.id }}" {% if assigned_filter == user.id|stringformat:"i" %}selected{% endif %}>{{ user.username }}</option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Due Date Filter -->
+                <div style="flex: 1 1 150px;">
+                    <label for="due_date" style="display: block; margin-bottom: 5px; font-weight: bold;">Due Date</label>
+                    <select id="due_date" name="due_date" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        <option value="" {% if not due_date_filter %}selected{% endif %}>Any Date</option>
+                        <option value="today" {% if due_date_filter == 'today' %}selected{% endif %}>Today</option>
+                        <option value="tomorrow" {% if due_date_filter == 'tomorrow' %}selected{% endif %}>Tomorrow</option>
+                        <option value="week" {% if due_date_filter == 'week' %}selected{% endif %}>Next 7 Days</option>
+                        <option value="overdue" {% if due_date_filter == 'overdue' %}selected{% endif %}>Overdue</option>
+                    </select>
+                </div>
+                
+                <!-- Search Button -->
+                <div style="flex: 0 0 auto;">
+                    <button type="submit" style="background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold;">
+                        Search
+                    </button>
+                    <a href="{% url 'collaboration:search' %}" style="display: inline-block; background: #6c757d; color: white; border: none; padding: 10px 20px; border-radius: 4px; text-decoration: none; margin-left: 5px;">
+                        Clear
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Search Results -->
+    {% if query %}
+        <!-- Projects Results -->
+        {% if search_type == 'all' or search_type == 'projects' %}
+            <div style="margin-bottom: 30px;">
+                <h2 style="border-bottom: 2px solid #007bff; padding-bottom: 10px; color: #333;">
+                    Projects ({{ projects|length }})
+                </h2>
+                
+                {% if projects %}
+                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; margin-top: 15px;">
+                        {% for project in projects %}
+                            <div style="background: white; border-radius: 8px; padding: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+                                <h3 style="margin-top: 0;">
+                                    <a href="{% url 'collaboration:project_detail' project.pk %}" style="color: #007bff; text-decoration: none;">
+                                        {{ project.title }}
+                                    </a>
+                                </h3>
+                                <p style="color: #666; margin-bottom: 10px;">{{ project.description|truncatechars:100 }}</p>
+                                <div style="font-size: 0.9em; color: #666;">
+                                    <p>Owner: {{ project.owner.username }}</p>
+                                    <p>Tasks: {{ project.tasks.count }}</p>
+                                    <p>Created: {{ project.created_at|date:"M d, Y" }}</p>
+                                </div>
+                                <a href="{% url 'collaboration:project_detail' project.pk %}" style="display: inline-block; background: #007bff; color: white; padding: 5px 15px; border-radius: 4px; text-decoration: none; margin-top: 10px;">
+                                    View Project
+                                </a>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p style="color: #666; font-style: italic;">No projects found matching your search criteria.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <!-- Tasks Results -->
+        {% if search_type == 'all' or search_type == 'tasks' %}
+            <div style="margin-bottom: 30px;">
+                <h2 style="border-bottom: 2px solid #28a745; padding-bottom: 10px; color: #333;">
+                    Tasks ({{ tasks|length }})
+                </h2>
+                
+                {% if tasks %}
+                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; margin-top: 15px;">
+                        {% for task in tasks %}
+                            <div style="background: white; border-radius: 8px; padding: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); border-left: 5px solid 
+                                {% if task.status == 'TODO' %}#ffc107{% elif task.status == 'IN_PROGRESS' %}#17a2b8{% else %}#28a745{% endif %};">
+                                <h3 style="margin-top: 0;">
+                                    <a href="{% url 'collaboration:task_detail' task.pk %}" style="color: #333; text-decoration: none;">
+                                        {{ task.title }}
+                                    </a>
+                                </h3>
+                                <p style="color: #666; margin-bottom: 10px;">{{ task.description|truncatechars:100 }}</p>
+                                
+                                <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
+                                    <span style="font-size: 0.8em; padding: 3px 10px; border-radius: 12px; background-color: 
+                                        {% if task.status == 'TODO' %}#fff3cd{% elif task.status == 'IN_PROGRESS' %}#d1ecf1{% else %}#d4edda{% endif %}; 
+                                        color: {% if task.status == 'TODO' %}#856404{% elif task.status == 'IN_PROGRESS' %}#0c5460{% else %}#155724{% endif %};">
+                                        {{ task.get_status_display }}
+                                    </span>
+                                    
+                                    <span style="font-size: 0.8em; padding: 3px 10px; border-radius: 12px; background-color: 
+                                        {% if task.priority == 'LOW' %}#d4edda{% elif task.priority == 'MEDIUM' %}#d1ecf1{% elif task.priority == 'HIGH' %}#fff3cd{% else %}#f8d7da{% endif %}; 
+                                        color: {% if task.priority == 'LOW' %}#155724{% elif task.priority == 'MEDIUM' %}#0c5460{% elif task.priority == 'HIGH' %}#856404{% else %}#721c24{% endif %};">
+                                        {{ task.get_priority_display }}
+                                    </span>
+                                </div>
+                                
+                                <div style="font-size: 0.9em; color: #666;">
+                                    <p>Project: <a href="{% url 'collaboration:project_detail' task.project.pk %}" style="color: #007bff;">{{ task.project.title }}</a></p>
+                                    <p>Assigned to: {{ task.assigned_to.username|default:"Unassigned" }}</p>
+                                    {% if task.due_date %}
+                                        <p>Due: {{ task.due_date|date:"M d, Y" }}</p>
+                                    {% endif %}
+                                </div>
+                                
+                                <a href="{% url 'collaboration:task_detail' task.pk %}" style="display: inline-block; background: #28a745; color: white; padding: 5px 15px; border-radius: 4px; text-decoration: none; margin-top: 10px;">
+                                    View Task
+                                </a>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p style="color: #666; font-style: italic;">No tasks found matching your search criteria.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <!-- Notes Results -->
+        {% if search_type == 'all' or search_type == 'notes' %}
+            <div style="margin-bottom: 30px;">
+                <h2 style="border-bottom: 2px solid #dc3545; padding-bottom: 10px; color: #333;">
+                    Notes ({{ notes|length }})
+                </h2>
+                
+                {% if notes %}
+                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; margin-top: 15px;">
+                        {% for note in notes %}
+                            <div style="background: white; border-radius: 8px; padding: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+                                <h3 style="margin-top: 0;">{{ note.title }}</h3>
+                                <p style="color: #666; margin-bottom: 10px;">{{ note.content|truncatechars:150 }}</p>
+                                
+                                <div style="font-size: 0.9em; color: #666;">
+                                    <p>Task: <a href="{% url 'collaboration:task_detail' note.task.pk %}" style="color: #28a745;">{{ note.task.title }}</a></p>
+                                    <p>Project: <a href="{% url 'collaboration:project_detail' note.task.project.pk %}" style="color: #007bff;">{{ note.task.project.title }}</a></p>
+                                    <p>Author: {{ note.author.username }}</p>
+                                    <p>Created: {{ note.created_at|date:"M d, Y H:i" }}</p>
+                                </div>
+                                
+                                <a href="{% url 'collaboration:task_detail' note.task.pk %}" style="display: inline-block; background: #dc3545; color: white; padding: 5px 15px; border-radius: 4px; text-decoration: none; margin-top: 10px;">
+                                    View in Task
+                                </a>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p style="color: #666; font-style: italic;">No notes found matching your search criteria.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <!-- No Results Message -->
+        {% if not projects and not tasks and not notes %}
+            <div style="text-align: center; padding: 50px 0;">
+                <h3 style="color: #6c757d;">No results found for "{{ query }}"</h3>
+                <p style="color: #6c757d; margin-top: 10px;">Try different keywords or filters.</p>
+            </div>
+        {% endif %}
+    {% else %}
+        <!-- No Search Query Message -->
+        <div style="text-align: center; padding: 50px 0;">
+            <h3 style="color: #6c757d;">Enter a search term to find projects, tasks, and notes</h3>
+            <p style="color: #6c757d; margin-top: 10px;">Use the filters above to refine your search.</p>
+            
+            <!-- Quick search suggestions -->
+            <div style="margin-top: 30px; display: flex; flex-wrap: wrap; justify-content: center; gap: 15px;">
+                <a href="{% url 'collaboration:search' %}?q=high&priority=HIGH" class="btn" style="background-color: #ffc107; color: #333;">
+                    High Priority Tasks
+                </a>
+                <a href="{% url 'collaboration:search' %}?q=&type=tasks&assigned_to=me" class="btn" style="background-color: #17a2b8; color: white;">
+                    My Tasks
+                </a>
+                <a href="{% url 'collaboration:search' %}?q=&type=tasks&due_date=today" class="btn" style="background-color: #28a745; color: white;">
+                    Due Today
+                </a>
+                <a href="{% url 'collaboration:search' %}?q=&type=tasks&status=TODO" class="btn" style="background-color: #6c757d; color: white;">
+                    To Do Tasks
+                </a>
+                <a href="{% url 'collaboration:search' %}?q=&type=tasks&status=IN_PROGRESS" class="btn" style="background-color: #007bff; color: white;">
+                    In Progress Tasks
+                </a>
+            </div>
+            
+            <!-- Recent projects -->
+            {% if user_projects %}
+            <div style="margin-top: 40px;">
+                <h4 style="color: #333; margin-bottom: 20px;">Your Projects</h4>
+                <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 15px;">
+                    {% for project in user_projects|slice:":5" %}
+                    <a href="{% url 'collaboration:search' %}?q={{ project.title }}&type=tasks" 
+                       style="text-decoration: none; color: #333; background: white; padding: 10px 15px; border-radius: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+                        {{ project.title }}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

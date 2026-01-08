@@ -1,0 +1,164 @@
+{% extends 'collaboration/base.html' %}
+
+{% block title %}Activity Feed - MasterManager{% endblock %}
+
+{% block body %}
+<div style="max-width: 1200px; margin: 0 auto; padding: 20px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h1>Activity Feed</h1>
+        <a href="{% url 'collaboration:dashboard' %}" class="btn btn-secondary btn-sm">Back to Dashboard</a>
+    </div>
+
+    <!-- Filters -->
+    <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+        <form method="GET" action="{% url 'collaboration:activity_feed' %}">
+            <div style="display: flex; flex-wrap: wrap; gap: 15px; align-items: flex-end;">
+                <!-- Project Filter -->
+                <div style="flex: 1 1 250px;">
+                    <label for="project" style="display: block; margin-bottom: 5px; font-weight: bold;">Project</label>
+                    <select id="project" name="project" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        <option value="">All Projects</option>
+                        {% for project in projects %}
+                            <option value="{{ project.id }}" {% if selected_project == project.id|stringformat:"i" %}selected{% endif %}>{{ project.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Activity Type Filter -->
+                <div style="flex: 1 1 200px;">
+                    <label for="type" style="display: block; margin-bottom: 5px; font-weight: bold;">Activity Type</label>
+                    <select id="type" name="type" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        <option value="">All Activities</option>
+                        {% for action_code, action_name in activity_types %}
+                            <option value="{{ action_code }}" {% if selected_type == action_code %}selected{% endif %}>{{ action_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- User Filter -->
+                <div style="flex: 1 1 200px;">
+                    <label for="user" style="display: block; margin-bottom: 5px; font-weight: bold;">User</label>
+                    <select id="user" name="user" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        <option value="">All Users</option>
+                        <option value="{{ request.user.id }}" {% if selected_user == request.user.id|stringformat:"i" %}selected{% endif %}>Me</option>
+                        {% for user in project_users %}
+                            {% if user != request.user %}
+                                <option value="{{ user.id }}" {% if selected_user == user.id|stringformat:"i" %}selected{% endif %}>{{ user.username }}</option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Filter Button -->
+                <div style="flex: 0 0 auto;">
+                    <button type="submit" style="background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold;">
+                        Apply Filters
+                    </button>
+                    <a href="{% url 'collaboration:activity_feed' %}" style="display: inline-block; background: #6c757d; color: white; border: none; padding: 10px 20px; border-radius: 4px; text-decoration: none; margin-left: 5px;">
+                        Clear
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Activity Timeline -->
+    <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+        <h2 style="margin-top: 0; margin-bottom: 20px; color: #333; border-bottom: 2px solid #007bff; padding-bottom: 10px;">Recent Activities</h2>
+        
+        {% if activities %}
+            <div class="activity-timeline" style="position: relative;">
+                <!-- Vertical Timeline Line -->
+                <div style="position: absolute; left: 25px; top: 0; bottom: 0; width: 2px; background-color: #e9ecef;"></div>
+                
+                {% for activity in activities %}
+                    <div class="activity-item" style="position: relative; margin-bottom: 25px; padding-left: 60px;">
+                        <!-- Activity Dot -->
+                        <div style="position: absolute; left: 20px; top: 0; width: 12px; height: 12px; border-radius: 50%; background-color: 
+                            {% if activity.action == 'CREATE' %}#28a745
+                            {% elif activity.action == 'UPDATE' %}#17a2b8
+                            {% elif activity.action == 'DELETE' %}#dc3545
+                            {% elif activity.action == 'STATUS' %}#ffc107
+                            {% elif activity.action == 'ASSIGN' %}#6610f2
+                            {% elif activity.action == 'COMMENT' %}#fd7e14
+                            {% elif activity.action == 'JOIN' %}#20c997
+                            {% elif activity.action == 'LEAVE' %}#6c757d
+                            {% else %}#007bff{% endif %};
+                            border: 2px solid white;"></div>
+                        
+                        <!-- Activity Content -->
+                        <div style="background: #f8f9fa; border-radius: 8px; padding: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                            <!-- Activity Header -->
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                                <div style="font-weight: bold; color: #333;">
+                                    <a href="#" style="color: #007bff; text-decoration: none;">{{ activity.user.username }}</a>
+                                    {{ activity.action_verb }}
+                                    <span style="font-weight: normal;">{{ activity.target_type }}</span>
+                                    {% if activity.action == 'ASSIGN' and activity.target_user %}
+                                        to <a href="#" style="color: #007bff; text-decoration: none;">{{ activity.target_user.username }}</a>
+                                    {% endif %}
+                                </div>
+                                <div style="color: #6c757d; font-size: 0.9em;">{{ activity.timestamp|date:"M d, Y H:i" }}</div>
+                            </div>
+                            
+                            <!-- Activity Details -->
+                            <div style="margin-bottom: 10px;">
+                                {% if activity.content_object %}
+                                    <a href="{{ activity.get_absolute_url }}" style="color: #333; text-decoration: none; font-weight: bold;">{{ activity.target_name }}</a>
+                                {% elif activity.extra_data and activity.extra_data.title %}
+                                    <span style="color: #333; font-weight: bold;">{{ activity.extra_data.title }}</span>
+                                {% endif %}
+                                
+                                {% if activity.action == 'STATUS' and activity.extra_data and activity.extra_data.status %}
+                                    <span style="margin-left: 5px;">to <span style="font-weight: bold;">{{ activity.extra_data.status }}</span></span>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Project Link -->
+                            {% if activity.project %}
+                                <div style="font-size: 0.9em; color: #6c757d;">
+                                    Project: <a href="{% url 'collaboration:project_detail' activity.project.id %}" style="color: #007bff; text-decoration: none;">{{ activity.project.title|default:"Project" }}</a>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Pagination -->
+            {% if activities.has_other_pages %}
+                <div style="display: flex; justify-content: center; margin-top: 20px;">
+                    <div class="pagination" style="display: flex; gap: 5px;">
+                        {% if activities.has_previous %}
+                            <a href="?{% if selected_project %}project={{ selected_project }}&{% endif %}{% if selected_type %}type={{ selected_type }}&{% endif %}{% if selected_user %}user={{ selected_user }}&{% endif %}page={{ activities.previous_page_number }}" style="padding: 5px 10px; border: 1px solid #ddd; border-radius: 4px; text-decoration: none; color: #007bff;">&laquo; Previous</a>
+                        {% else %}
+                            <span style="padding: 5px 10px; border: 1px solid #ddd; border-radius: 4px; color: #6c757d; cursor: not-allowed;">&laquo; Previous</span>
+                        {% endif %}
+                        
+                        {% for i in activities.paginator.page_range %}
+                            {% if activities.number == i %}
+                                <span style="padding: 5px 10px; border: 1px solid #007bff; border-radius: 4px; background-color: #007bff; color: white;">{{ i }}</span>
+                            {% elif i > activities.number|add:'-3' and i < activities.number|add:'3' %}
+                                <a href="?{% if selected_project %}project={{ selected_project }}&{% endif %}{% if selected_type %}type={{ selected_type }}&{% endif %}{% if selected_user %}user={{ selected_user }}&{% endif %}page={{ i }}" style="padding: 5px 10px; border: 1px solid #ddd; border-radius: 4px; text-decoration: none; color: #007bff;">{{ i }}</a>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if activities.has_next %}
+                            <a href="?{% if selected_project %}project={{ selected_project }}&{% endif %}{% if selected_type %}type={{ selected_type }}&{% endif %}{% if selected_user %}user={{ selected_user }}&{% endif %}page={{ activities.next_page_number }}" style="padding: 5px 10px; border: 1px solid #ddd; border-radius: 4px; text-decoration: none; color: #007bff;">Next &raquo;</a>
+                        {% else %}
+                            <span style="padding: 5px 10px; border: 1px solid #ddd; border-radius: 4px; color: #6c757d; cursor: not-allowed;">Next &raquo;</span>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+        {% else %}
+            <div style="text-align: center; padding: 30px 0;">
+                <p style="color: #6c757d; font-style: italic;">No activities found matching your filters.</p>
+                {% if selected_project or selected_type or selected_user %}
+                    <a href="{% url 'collaboration:activity_feed' %}" style="display: inline-block; background: #007bff; color: white; padding: 8px 15px; border-radius: 4px; text-decoration: none; margin-top: 10px;">Clear Filters</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

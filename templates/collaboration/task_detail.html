@@ -1,0 +1,104 @@
+{% extends 'collaboration/base.html' %}
+
+{% block title %} Task: {{ task.title }} - MasterManager {% endblock %}
+
+{% block body %}
+<div style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+    <a href="{% url 'collaboration:project_detail' pk=project.pk %}" class="btn btn-secondary btn-sm">&larr; Back to Project</a>
+    
+    <div style="display: flex; gap: 10px;">
+        {% if task.status == 'TODO' %}
+        <a href="{% url 'collaboration:task_update_status' task.pk 'IN_PROGRESS' %}" class="btn btn-sm"
+            style="background-color: #ffc107; color: black;">Start &rarr;</a>
+        {% elif task.status == 'IN_PROGRESS' %}
+        <a href="{% url 'collaboration:task_update_status' task.pk 'TODO' %}" class="btn btn-sm"
+            style="background-color: #dc3545;">&larr; Stop</a>
+        <a href="{% url 'collaboration:task_update_status' task.pk 'DONE' %}" class="btn btn-sm"
+            style="background-color: #28a745;">Done &check;</a>
+        {% elif task.status == 'DONE' %}
+        <a href="{% url 'collaboration:task_update_status' task.pk 'TODO' %}"
+            class="btn btn-sm btn-secondary">&#8635; Reopen</a>
+        {% endif %}
+        <a href="{% url 'collaboration:task_delete' task.pk %}" class="btn btn-sm"
+            style="background-color: #dc3545; color: white;">Delete Task</a>
+    </div>
+</div>
+
+<!-- Task Details Card -->
+<div style="background: #fff; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px;">
+        <h1 style="margin: 0;">{{ task.title }}</h1>
+        <span class="status-{{ task.status }}" style="font-weight: bold; padding: 5px 10px; border-radius: 4px; 
+            {% if task.status == 'TODO' %}background-color: #ffebee; color: #dc3545;{% endif %}
+            {% if task.status == 'IN_PROGRESS' %}background-color: #fff8e1; color: #ffc107;{% endif %}
+            {% if task.status == 'DONE' %}background-color: #e8f5e9; color: #28a745;{% endif %}">
+            {% if task.status == 'TODO' %}To Do{% endif %}
+            {% if task.status == 'IN_PROGRESS' %}In Progress{% endif %}
+            {% if task.status == 'DONE' %}Done{% endif %}
+        </span>
+    </div>
+    
+    <div style="margin-bottom: 20px;">
+        <p style="white-space: pre-wrap;">{{ task.description }}</p>
+    </div>
+    
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 20px; font-size: 0.9em; color: #555;">
+        <div>
+            <strong>Assigned to:</strong> {{ task.assigned_to.username|default:"Unassigned" }}
+        </div>
+        <div>
+            <strong>Priority:</strong> 
+            <span style="padding: 2px 8px; border-radius: 4px; font-weight: bold; 
+                {% if task.priority == 'LOW' %}background-color: #e8f5e9; color: #28a745;{% endif %}
+                {% if task.priority == 'MEDIUM' %}background-color: #e3f2fd; color: #2196f3;{% endif %}
+                {% if task.priority == 'HIGH' %}background-color: #fff8e1; color: #ffc107;{% endif %}
+                {% if task.priority == 'CRITICAL' %}background-color: #ffebee; color: #dc3545;{% endif %}">
+                {{ task.get_priority_display }}
+            </span>
+        </div>
+        {% if task.due_date %}
+        <div>
+            <strong>Due Date:</strong> {{ task.due_date }}
+        </div>
+        {% endif %}
+        <div>
+            <strong>Project:</strong> 
+            {% if project.title %}
+                {{ project.title }}
+            {% else %}
+                {{ task.project.title }}
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Notes Section -->
+<div style="background: #fff; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+        <h2 style="margin: 0;">Notes ({{ notes.count }})</h2>
+        <a href="{% url 'collaboration:note_add' task.pk %}" class="btn">+ Add Note</a>
+    </div>
+    
+    {% if notes %}
+        <div style="display: flex; flex-direction: column; gap: 15px;">
+            {% for note in notes %}
+                <div style="border: 1px solid #eee; border-radius: 4px; padding: 15px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                        <h3 style="margin: 0; font-size: 1.1em;">{{ note.title }}</h3>
+                        <div style="display: flex; align-items: center; gap: 15px;">
+                            <span style="font-size: 0.8em; color: #777;">
+                                By {{ note.author.username }} • {{ note.created_at|date:"M d, Y H:i" }}
+                            </span>
+                            <a href="{% url 'collaboration:note_delete' note.pk %}" 
+                               style="color: #dc3545; font-size: 0.9em; text-decoration: none;">Delete</a>
+                        </div>
+                    </div>
+                    <p style="margin: 0; white-space: pre-wrap;">{{ note.content }}</p>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p style="color: #777; text-align: center; padding: 20px;">No notes yet. Add the first note!</p>
+    {% endif %}
+</div>
+{% endblock %}

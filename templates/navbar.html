@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+{% load static %}
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %} default {% endblock %}</title>
+    <style>
+        header {
+            background: rgba(255, 255, 255, 0.35);
+            background: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+            color: black;
+            padding: 10px 0;
+            position: fixed;
+            /* Make the header fixed */
+            top: 0;
+            /* Align it to the top */
+            left: 0;
+            /* Align it to the left */
+            width: 100%;
+            /* Ensure it spans the full width */
+            z-index: 1000;
+            /* Ensure it stays above other content */
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            position: relative;
+        }
+        
+        .username-display {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Roboto Mono', monospace;
+            font-weight: bold;
+            font-size: 16px;
+            color: #000;
+            background-color: #ffc107;
+            padding: 5px 15px;
+            border-radius: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+        
+        .search-container {
+            position: relative;
+            margin-right: 20px;
+        }
+        
+        .search-form {
+            display: flex;
+            align-items: center;
+        }
+        
+        .search-input {
+            padding: 8px 15px;
+            border: 2px solid #ddd;
+            border-radius: 20px;
+            font-size: 14px;
+            width: 200px;
+            transition: all 0.3s;
+            font-family: 'Roboto Mono', monospace;
+        }
+        
+        .search-input:focus {
+            width: 250px;
+            border-color: #007bff;
+            outline: none;
+            box-shadow: 0 0 5px rgba(0,123,255,0.5);
+        }
+        
+        .search-button {
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 8px 15px;
+            margin-left: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-family: 'Roboto Mono', monospace;
+        }
+        
+        .search-button:hover {
+            background: #0056b3;
+        }
+
+        .navbar-logo a {
+            color: black;
+            text-decoration: none;
+            font-size: 24px;
+            font-weight: bold;
+            font-family: 'Roboto Mono', monospace;
+            /* Ensures the same font style */
+        }
+
+        .navbar-menu {
+            list-style: none;
+            display: flex;
+        }
+
+        .navbar-menu li {
+            margin-left: 20px;
+        }
+
+        .fancy {
+            background-color: transparent;
+            border: 2px solid black;
+            border-radius: 0;
+            box-sizing: border-box;
+            color: black;
+            /* Set initial text color to white */
+            cursor: pointer;
+            display: inline-block;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            margin: 0;
+            padding: 0.75em 1.5em;
+            position: relative;
+            text-align: center;
+            text-decoration: none;
+            text-transform: none;
+            transition: all 0.3s ease-in-out;
+            user-select: none;
+            font-size: 13px;
+            font-family: 'Roboto Mono', monospace;
+            /* Ensures the same font style */
+        }
+
+        .fancy::before {
+            content: "";
+            width: 1.5625rem;
+            height: 2px;
+            background: black;
+            top: 50%;
+            left: 1.5em;
+            position: absolute;
+            transform: translateY(-50%);
+            transform-origin: center;
+            transition: background 0.3s linear, width 0.3s linear;
+        }
+
+        .fancy .text {
+            font-size: 1.125em;
+            line-height: 1.33333em;
+            padding-left: 2em;
+            display: block;
+            text-align: left;
+            transition: all 0.3s ease-in-out;
+            text-transform: uppercase;
+            text-decoration: none;
+            color: black;
+            /* Set initial text color to white */
+        }
+
+        .fancy .top-key {
+            height: 2px;
+            width: 1.5625rem;
+            top: -2px;
+            left: 0.625rem;
+            position: absolute;
+            background: #e8e8e8;
+            transition: width 0.5s ease-out, left 0.3s ease-out;
+        }
+
+        .fancy .bottom-key-1 {
+            height: 2px;
+            width: 1.5625rem;
+            right: 1.875rem;
+            bottom: -2px;
+            position: absolute;
+            background: #e8e8e8;
+            transition: width 0.5s ease-out, right 0.3s ease-out;
+        }
+
+        .fancy .bottom-key-2 {
+            height: 2px;
+            width: 0.625rem;
+            right: 0.625rem;
+            bottom: -2px;
+            position: absolute;
+            background: #e8e8e8;
+            transition: width 0.5s ease-out, right 0.3s ease-out;
+        }
+
+        .fancy:hover {
+            color: black;
+            /* Change text color to black on hover */
+            background: black;
+            /* Ensure the background is black on hover */
+        }
+
+        .fancy:hover::before {
+            width: 0.9375rem;
+            background: white;
+        }
+
+        .fancy:hover .text {
+            color: white;
+            /* Change text color to black on hover */
+            padding-left: 1.5em;
+        }
+
+        .fancy:hover .top-key {
+            left: -2px;
+            width: 0px;
+        }
+
+        .fancy:hover .bottom-key-1,
+        .fancy:hover .bottom-key-2 {
+            right: 0;
+            width: 0;
+        }
+
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            box-sizing: border-box;
+        }
+
+        main {
+            flex: 1;
+            /* Allows the main content to take up available space */
+        }
+
+        body {
+            margin-top: 60px;
+            display: flex;
+            flex-direction: column;
+            /* Add margin to the top to ensure content is not hidden behind the fixed header */
+        }
+
+        footer {
+            background-color: black;
+            color: white;
+            text-align: center;
+            padding: 10px;
+            width: 100%;
+            /* Fixed positioning */
+            bottom: 0;
+            /* Stays at the bottom of the viewport */
+            left: 0;
+            /* Aligns to the left edge */
+        }
+    </style>
+    {% block css %} {% endblock %}
+</head>
+
+<body>
+
+    <header>
+
+        <nav class="navbar">
+            <div class="navbar-logo">
+                <a href="{% url 'home' %}">MasterManager</a>
+            </div>
+            <div class="username-display">
+                {% if request.user.is_authenticated %}
+                    <a href="#" style="color: #000; text-decoration: none;">
+                        Welcome, {{ request.user.username }}
+                        {% if request.user.is_superuser %}
+                            <span style="background-color: #dc3545; color: white; padding: 2px 6px; border-radius: 10px; font-size: 0.8em; margin-left: 5px;">Admin</span>
+                        {% elif request.user.profile.is_admin %}
+                            <span style="background-color: #dc3545; color: white; padding: 2px 6px; border-radius: 10px; font-size: 0.8em; margin-left: 5px;">Admin</span>
+                        {% endif %}
+                    </a>
+                {% else %}
+                    Welcome, Guest
+                {% endif %}
+            </div>
+            {% if request.user.is_authenticated %}
+            <div class="search-container">
+                <form action="{% url 'collaboration:search' %}" method="GET" class="search-form">
+                    <input type="text" name="q" placeholder="Search projects, tasks, notes..." class="search-input" value="{{ request.GET.q|default:'' }}">
+                    <button type="submit" class="search-button">Search</button>
+                </form>
+            </div>
+            {% endif %}
+            <ul class="navbar-menu">
+                <li><a class="fancy" href="{% url 'collaboration:dashboard' %}">
+                        <span class="top-key"></span>
+                        <span class="text">Dashboard</span>
+                        <span class="bottom-key-1"></span>
+                        <span class="bottom-key-2"></span>
+                    </a></li>
+                <li><a class="fancy" href="{% url 'collaboration:activity_feed' %}">
+                        <span class="top-key"></span>
+                        <span class="text">Activity</span>
+                        <span class="bottom-key-1"></span>
+                        <span class="bottom-key-2"></span>
+                    </a></li>
+                <li><a class="fancy" href="{% url 'collaboration:project_create' %}">
+                        <span class="top-key"></span>
+                        <span class="text">New Project</span>
+                        <span class="bottom-key-1"></span>
+                        <span class="bottom-key-2"></span>
+                    </a></li>
+                <li><a class="fancy" href="{% url 'logout' %}">
+                        <span class="top-key"></span>
+                        <span class="text">Log Out</span>
+                        <span class="bottom-key-1"></span>
+                        <span class="bottom-key-2"></span>
+                    </a></li>
+            </ul>
+        </nav>
+
+    </header>
+    {% block body %} {% endblock %}
+
+    {% block footer %}
+    <footer>
+        <p>&copy; 2024 MasterManager. All Rights Reserved.</p>
+    </footer>
+    {% endblock %}
+</body>
+
+</html>

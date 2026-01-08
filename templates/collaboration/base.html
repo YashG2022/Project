@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %} MasterManager {% endblock %}</title>
+    <style>
+        /* Base styles for MasterManager */
+        body { font-family: 'Roboto', sans-serif; margin: 0; padding-top: 70px; background-color: #f4f7f6; }
+        header { background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.1); position: fixed; top: 0; width: 100%; z-index: 1000; padding: 10px 20px; box-sizing: border-box;}
+        .navbar { display: flex; justify-content: space-between; align-items: center; position: relative; }
+        .navbar-logo a { font-size: 24px; font-weight: bold; text-decoration: none; color: #333; }
+        .navbar-menu { list-style: none; display: flex; margin: 0; padding: 0; }
+        .navbar-menu li { margin-left: 15px; }
+        .navbar-menu a { text-decoration: none; color: #555; font-weight: 500; transition: color 0.3s; }
+        .navbar-menu a:hover { color: #007bff; }
+        
+        main { padding: 20px; max-width: 1200px; margin: 0 auto; }
+        
+        /* Dashboard Cards */
+        .project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .card { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: transform 0.2s; }
+        .card:hover { transform: translateY(-5px); }
+        .card h3 { margin-top: 0; }
+        .btn { display: inline-block; padding: 8px 16px; background: #007bff; color: #fff; text-decoration: none; border-radius: 4px; border: none; cursor: pointer; }
+        .btn-secondary { background: #6c757d; }
+        .btn-sm { padding: 4px 8px; font-size: 0.875rem; }
+        .status-TODO { color: #dc3545; }
+        .status-IN_PROGRESS { color: #ffc107; }
+        .status-DONE { color: #28a745; }
+    </style>
+    {% block css %} {% endblock %}
+</head>
+<body>
+    <header>
+        <nav class="navbar">
+            <div class="navbar-logo">
+                <a href="{% url 'collaboration:dashboard' %}">MasterManager</a>
+            </div>
+            <!-- Username Display -->
+            <div style="position: absolute; left: 50%; transform: translateX(-50%); font-weight: bold; background-color: #ffc107; padding: 5px 15px; border-radius: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);">
+                {% if request.user.is_authenticated %}
+                    <span style="color: #000;">
+                        Welcome, {{ request.user.username }}
+                        {% if request.user.is_superuser %}
+                            <span style="background-color: #dc3545; color: white; padding: 2px 6px; border-radius: 10px; font-size: 0.8em; margin-left: 5px;">Admin</span>
+                        {% elif request.user.profile.is_admin %}
+                            <span style="background-color: #dc3545; color: white; padding: 2px 6px; border-radius: 10px; font-size: 0.8em; margin-left: 5px;">Admin</span>
+                        {% endif %}
+                    </span>
+                {% else %}
+                    Welcome, Guest
+                {% endif %}
+            </div>
+            <!-- Search Container -->
+            {% if request.user.is_authenticated %}
+            <div style="margin-left: auto; margin-right: 20px;">
+                <form action="{% url 'collaboration:search' %}" method="GET" style="display: flex; align-items: center;">
+                    <input type="text" name="q" placeholder="Search projects, tasks, notes..." 
+                           style="padding: 8px 15px; border: 2px solid #ddd; border-radius: 20px; font-size: 14px; width: 200px;"
+                           value="{{ request.GET.q|default:'' }}">
+                    <button type="submit" style="background: #007bff; color: white; border: none; border-radius: 20px; padding: 8px 15px; margin-left: 5px; cursor: pointer;">
+                        Search
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+            <ul class="navbar-menu">
+                <li><a href="{% url 'collaboration:dashboard' %}">Dashboard</a></li>
+                <li><a href="{% url 'collaboration:activity_feed' %}">Activity</a></li>
+                <li><a href="{% url 'collaboration:project_create' %}">New Project</a></li>
+                <li><a href="{% url 'logout' %}">Log Out</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        {% block body %} {% endblock %}
+    </main>
+
+    <footer style="text-align: center; padding: 20px; color: #777;">
+        <p>&copy; 2026 MasterManager.</p>
+    </footer>
+</body>
+</html>

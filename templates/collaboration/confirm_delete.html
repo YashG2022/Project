@@ -1,0 +1,36 @@
+{% extends 'collaboration/base.html' %}
+
+{% block title %} Confirm Delete - MasterManager {% endblock %}
+
+{% block body %}
+<div style="max-width: 600px; margin: 50px auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+    <h2 style="margin-top: 0; color: #dc3545;">Confirm Delete</h2>
+    
+    <p style="font-size: 1.1em; margin-bottom: 20px;">
+        Are you sure you want to delete this {{ object_type|lower }}?
+    </p>
+    
+    <div style="background: #f8f9fa; padding: 15px; border-radius: 4px; margin-bottom: 30px;">
+        <h3 style="margin-top: 0;">{{ object }}</h3>
+        {% if object_type == 'Note' %}
+            <p>{{ object.content|truncatechars:100 }}</p>
+        {% elif object_type == 'Task' %}
+            <p>{{ object.description|truncatechars:100 }}</p>
+        {% elif object_type == 'Project' %}
+            <p>{{ object.description|truncatechars:100 }}</p>
+            <p><strong>Warning:</strong> This will also delete all tasks and notes associated with this project.</p>
+        {% endif %}
+    </div>
+    
+    <div style="display: flex; justify-content: space-between; gap: 10px;">
+        <a href="{% url cancel_url pk %}" class="btn btn-secondary" style="flex: 1;">Cancel</a>
+        
+        <form method="post" style="flex: 1;">
+            {% csrf_token %}
+            <button type="submit" class="btn" style="width: 100%; background-color: #dc3545; border-color: #dc3545;">
+                Delete {{ object_type }}
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
